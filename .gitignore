@@ -1,0 +1,59 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node.js and React
+node_modules/
+dist/
+build/
+.vite/
+
+# Machine Learning
+*.pkl
+*.joblib
+*.h5
+*.onnx
+
+# Dataset and generated reports
+data/raw/*
+data/processed/*
+data/reports/*
+
+# User uploads
+uploads/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Database backups
+*.dump
+*.backup
+
+# Logs
+*.log
+logs/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
