@@ -9,3 +9,9 @@ python-multipart
 alembic
 pandas
 numpy
+pwdlib[argon2]
+PyJWT
+email-validator
+google-auth
+requests
+httpx

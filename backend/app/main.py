@@ -1,85 +1,114 @@
 
-import logging
-
 from fastapi import FastAPI, HTTPException
+
 from fastapi.middleware.cors import CORSMiddleware
+
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
+
 from app.database.connection import engine
 
+from app.routes.auth import router as auth_router
 
-# Logging configuration
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+from app.routes.google_auth import (
+    router as google_auth_router,
+)
+
+from app.routes.demo import router as demo_router
 
 
-# Initialize FastAPI application
+# ==========================================
+# APPLICATION CONFIGURATION
+# ==========================================
+
 app = FastAPI(
     title="SmartLenDen API",
     description=(
-        "AI-Powered Personal Finance Management "
-        "and Analytics System"
+        "AI-Powered Personal Finance "
+        "Management and Analytics System"
     ),
-    version=settings.APP_VERSION
+    version=settings.APP_VERSION,
 )
 
 
-# CORS configuration
+# ==========================================
+# CORS CONFIGURATION
+# ==========================================
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.FRONTEND_URL],
+    allow_origins=[
+        settings.FRONTEND_URL
+    ],
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
 
-# Homepage API
+# ==========================================
+# API ROUTERS
+# ==========================================
+
+app.include_router(auth_router)
+
+app.include_router(google_auth_router)
+
+app.include_router(demo_router)
+
+
+# ==========================================
+# ROOT ENDPOINT
+# ==========================================
+
 @app.get("/")
-def home():
+def root():
 
     return {
-        "application": settings.APP_NAME,
+        "application": "SmartLenDen",
         "tagline": "Your Entire Financial World.",
-        "message": "Welcome to SmartLenDen API",
-        "version": settings.APP_VERSION
+        "message": "SmartLenDen API is running.",
+        "version": settings.APP_VERSION,
     }
 
 
-# Backend health check API
+# ==========================================
+# BACKEND HEALTH
+# ==========================================
+
 @app.get("/api/health")
 def health_check():
 
     return {
         "status": "healthy",
-        "service": "SmartLenDen Backend"
+        "service": "SmartLenDen Backend",
     }
 
 
-# PostgreSQL database health check API
+# ==========================================
+# DATABASE HEALTH
+# ==========================================
+
 @app.get("/api/database/health")
 def database_health():
 
     try:
 
         with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
 
-        logger.info("Database connection successful")
+            connection.execute(
+                text("SELECT 1")
+            )
 
         return {
             "status": "connected",
             "database": settings.DB_NAME,
-            "message": "Database connection successful"
         }
 
-    except SQLAlchemyError:
-
-        logger.exception("Database health check failed")
+    except Exception as error:
 
         raise HTTPException(
             status_code=503,
-            detail="Database connection failed"
-        )
+            detail="Database connection unavailable.",
+        ) from error
