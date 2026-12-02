@@ -20,8 +20,7 @@ import {
 
 function StatusCard({ title, subtitle, Icon, status }) {
   return (
-    <div className="rounded-2xl border border-white/10
-                    bg-white/5 p-6 text-center">
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
 
       <Icon
         size={32}
@@ -36,8 +35,7 @@ function StatusCard({ title, subtitle, Icon, status }) {
         {subtitle}
       </p>
 
-      <div className="mt-5 flex items-center
-                      justify-center gap-2">
+      <div className="mt-5 flex items-center justify-center gap-2">
 
         {status === 'checking' ? (
           <>
@@ -79,60 +77,77 @@ function StatusCard({ title, subtitle, Icon, status }) {
 
 function App() {
 
-  const [backendStatus, setBackendStatus] =
-    useState('checking')
+  const [systemStatus, setSystemStatus] = useState({
+    backend: 'checking',
+    database: 'checking',
+    isChecking: true,
+  })
 
-  const [databaseStatus, setDatabaseStatus] =
-    useState('checking')
-
-  const [isChecking, setIsChecking] =
-    useState(true)
-
-
-  const checkSystem = async () => {
-
-    setIsChecking(true)
-    setBackendStatus('checking')
-    setDatabaseStatus('checking')
-
-    const results = await Promise.allSettled([
-      checkBackendHealth(),
-      checkDatabaseHealth(),
-    ])
-
-    const backendConnected =
-      results[0].status === 'fulfilled' &&
-      results[0].value.status === 'healthy'
-
-    const databaseConnected =
-      results[1].status === 'fulfilled' &&
-      results[1].value.status === 'connected'
-
-    setBackendStatus(
-      backendConnected ? 'connected' : 'disconnected'
-    )
-
-    setDatabaseStatus(
-      databaseConnected ? 'connected' : 'disconnected'
-    )
-
-    setIsChecking(false)
-  }
+  const [checkCount, setCheckCount] = useState(0)
 
 
   useEffect(() => {
+
+    let cancelled = false
+
+    async function checkSystem() {
+
+      const results = await Promise.allSettled([
+        checkBackendHealth(),
+        checkDatabaseHealth(),
+      ])
+
+      const backendConnected =
+        results[0].status === 'fulfilled' &&
+        results[0].value.status === 'healthy'
+
+      const databaseConnected =
+        results[1].status === 'fulfilled' &&
+        results[1].value.status === 'connected'
+
+      if (!cancelled) {
+        setSystemStatus({
+          backend: backendConnected
+            ? 'connected'
+            : 'disconnected',
+
+          database: databaseConnected
+            ? 'connected'
+            : 'disconnected',
+
+          isChecking: false,
+        })
+      }
+    }
+
     checkSystem()
-  }, [])
+
+    return () => {
+      cancelled = true
+    }
+
+  }, [checkCount])
+
+
+  const handleRecheck = () => {
+
+    setSystemStatus({
+      backend: 'checking',
+      database: 'checking',
+      isChecking: true,
+    })
+
+    setCheckCount(previous => previous + 1)
+  }
 
 
   const allConnected =
-    backendStatus === 'connected' &&
-    databaseStatus === 'connected'
+    systemStatus.backend === 'connected' &&
+    systemStatus.database === 'connected'
 
 
   return (
-    <main className="min-h-screen bg-midnight-navy
-                     flex items-center justify-center p-6">
+    <main className="min-h-screen bg-midnight-navy flex items-center justify-center p-6">
 
       <div className="w-full max-w-4xl text-center">
 
@@ -142,13 +157,11 @@ function App() {
           className="mx-auto mb-6 text-sky-blue"
         />
 
-        <p className="text-xs tracking-[0.3em]
-                      text-sky-blue mb-4">
+        <p className="text-xs tracking-[0.3em] text-sky-blue mb-4">
           AI-POWERED PERSONAL FINANCE
         </p>
 
-        <h1 className="font-heading text-5xl
-                       md:text-7xl font-bold text-sky-blue">
+        <h1 className="font-heading text-5xl md:text-7xl font-bold text-sky-blue">
           SmartLenDen
         </h1>
 
@@ -156,13 +169,11 @@ function App() {
           Your Entire Financial World.
         </p>
 
-        <p className="mt-12 mb-5 text-sm
-                      tracking-widest text-slate-400">
+        <p className="mt-12 mb-5 text-sm tracking-widest text-slate-400">
           SYSTEM CONNECTIVITY
         </p>
 
-        <div className="grid grid-cols-1
-                        md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
           <StatusCard
             title="Frontend"
@@ -175,27 +186,26 @@ function App() {
             title="Backend"
             subtitle="Python + FastAPI"
             Icon={Server}
-            status={backendStatus}
+            status={systemStatus.backend}
           />
 
           <StatusCard
             title="Database"
             subtitle="PostgreSQL"
             Icon={Database}
-            status={databaseStatus}
+            status={systemStatus.database}
           />
 
         </div>
 
         <div className="mt-8">
 
-          {isChecking ? (
+          {systemStatus.isChecking ? (
             <p className="text-sky-blue">
               Checking system connectivity...
             </p>
           ) : allConnected ? (
-            <p className="flex items-center justify-center
-                          gap-2 text-emerald-green">
+            <p className="flex items-center justify-center gap-2 text-emerald-green">
               <CheckCircle2 size={22} />
               All systems operational
             </p>
@@ -208,18 +218,17 @@ function App() {
         </div>
 
         <button
-          onClick={checkSystem}
-          disabled={isChecking}
-          className="mt-6 inline-flex items-center gap-2
-                     rounded-xl bg-sky-blue px-6 py-3
-                     font-semibold text-midnight-navy
-                     hover:opacity-90 transition
-                     disabled:opacity-50
-                     disabled:cursor-not-allowed"
+          onClick={handleRecheck}
+          disabled={systemStatus.isChecking}
+          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-sky-blue px-6 py-3 font-semibold text-midnight-navy hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <RefreshCw
             size={18}
-            className={isChecking ? 'animate-spin' : ''}
+            className={
+              systemStatus.isChecking
+                ? 'animate-spin'
+                : ''
+            }
           />
           Recheck Connection
         </button>
